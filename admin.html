@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Painel Ecell</title>
+<style>
+/* VOICE: ferramenta de trabalho da equipe Ecell, clara e direta
+   IDEA: o balcão dos fundos da loja: as mesmas cores do site, organizado por unidade
+   PICTURE: a própria lista de unidades e vendedores, editável
+   COLOUR and TYPE: preto, verde #40d700, verde-escuro #08340b, vermelho #991717; Arial
+   LAYOUT: barra fixa com Salvar, uma coluna de cartões por unidade */
+:root{--bg:#0b0b0b;--card:#141414;--line:#262626;--ink:#f0f0f0;--mute:#9a9a9a;--neon:#40d700;--btn:#08340b;--red:#991717;--pink:#ff406e}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:16px/1.45 Arial,Helvetica,sans-serif}
+button,input,textarea,select{font:inherit;color:inherit}
+input,textarea{width:100%;background:#0d0d0d;border:1px solid #333;border-radius:8px;padding:10px 12px;font-size:16px;min-height:44px}
+textarea{min-height:80px;resize:vertical}
+input:focus,textarea:focus{outline:2px solid var(--neon);outline-offset:0;border-color:transparent}
+input.bad{border-color:var(--pink);background:#1d0a10}
+label{display:block;font-size:13px;color:var(--mute);margin:0 0 4px}
+button{cursor:pointer;border:0;border-radius:8px;min-height:44px;padding:0 16px;background:#222;font-weight:700}
+button:focus-visible,a:focus-visible{outline:2px solid var(--neon);outline-offset:2px}
+.pri{background:var(--neon);color:#031a00}
+.pri:disabled{background:#2a3a24;color:#6d7d66;cursor:default}
+.ok{background:var(--btn);color:#fff}
+.del{background:transparent;color:var(--pink);border:1px solid #4a1a26}
+.ghost{background:transparent;border:1px solid #333}
+.ico{width:44px;padding:0;display:inline-grid;place-items:center}
+a{color:var(--neon)}
+.top{position:sticky;top:0;z-index:5;background:rgba(11,11,11,.94);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+.top .in{max-width:860px;margin:0 auto;padding:10px 16px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.brand{font-style:italic;font-weight:700;color:var(--neon);font-size:20px;margin-right:auto}
+.status{font-size:14px;color:var(--mute)}
+.status.dirty{color:#ffcc4d}
+.wrap{max-width:860px;margin:0 auto;padding:20px 16px 80px}
+.demo{background:#2a2200;border:1px solid #5c4a00;color:#ffe08a;border-radius:10px;padding:12px 14px;margin-bottom:18px;font-size:15px}
+h2{font-size:22px;margin:28px 0 12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;margin-bottom:14px}
+.card>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;padding:14px 16px;min-height:56px}
+.card>summary::-webkit-details-marker{display:none}
+.card>summary .nm{font-weight:700;flex:1}
+.card>summary .ct{font-size:13px;color:var(--mute);white-space:nowrap}
+.card>summary::after{content:"▾";color:var(--mute);transition:transform .2s}
+.card[open]>summary::after{transform:rotate(180deg)}
+.body{padding:4px 16px 16px;border-top:1px solid var(--line)}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr));margin-top:12px}
+.grid .full{grid-column:1/-1}
+.g3{grid-template-columns:80px minmax(0,1fr)}
+.sub{font-size:13px;color:var(--mute);margin:18px 0 8px;font-weight:700}
+.crow{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr) auto;gap:8px;align-items:start;padding:10px 0;border-bottom:1px dashed #2a2a2a}
+.crow .acts{display:flex;gap:4px;padding-top:21px}
+input::placeholder,textarea::placeholder{color:#555}
+.lrow{grid-template-columns:minmax(0,1fr) minmax(0,1.6fr) auto}
+.hint{font-size:12px;color:var(--mute);margin-top:3px}
+.hint.err{color:var(--pink)}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.empty{color:var(--mute);font-size:14px;padding:8px 0}
+.login{max-width:380px;margin:12vh auto;padding:28px 22px;background:var(--card);border:1px solid var(--line);border-radius:16px}
+.login h1{font-style:italic;color:var(--neon);font-size:26px;margin:0 0 4px}
+.login p{color:var(--mute);margin:0 0 18px;font-size:15px}
+.login .f{margin-bottom:12px}
+.msg{min-height:22px;font-size:14px;margin-top:10px;color:var(--pink)}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(30px);opacity:0;background:var(--btn);color:#fff;padding:12px 18px;border-radius:10px;font-weight:700;transition:.25s;z-index:9}
+.toast.on{opacity:1;transform:translateX(-50%)}
+.toast.err{background:var(--red)}
+.find{margin:6px 0 8px}
+[hidden]{display:none!important}
+@media(max-width:640px){
+  .grid{grid-template-columns:minmax(0,1fr)}
+  .crow,.lrow{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .crow .c-nome{grid-column:1/-1}.crow .acts{grid-column:1/-1;justify-content:flex-end}
+  .lrow>div:nth-child(2){grid-column:1/-1}
+  .brand{font-size:18px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<section id="vLogin" class="login" hidden>
+  <h1>Painel Ecell</h1>
+  <p>Entre para editar vendedores, números e unidades do site.</p>
+  <form id="fLogin">
+    <div class="f"><label for="em">E-mail</label><input id="em" type="email" autocomplete="username" required></div>
+    <div class="f"><label for="pw">Senha</label><input id="pw" type="password" autocomplete="current-password" required></div>
+    <button class="pri" style="width:100%" type="submit" id="bEntrar">Entrar</button>
+    <div class="msg" id="loginMsg" role="alert"></div>
+  </form>
+</section>
+
+<!-- PAINEL -->
+<div id="vPainel" hidden>
+  <header class="top"><div class="in">
+    <span class="brand">Painel Ecell</span>
+    <span class="status" id="status">Tudo salvo</span>
+    <a class="ghost" href="index.html" target="_blank" rel="noopener" style="display:inline-grid;place-items:center;min-height:44px;padding:0 14px;border:1px solid #333;border-radius:8px;text-decoration:none;color:var(--ink);font-weight:700">Ver site</a>
+    <button class="ghost" id="bDesfazer" disabled>Descartar</button>
+    <button class="pri" id="bSalvar" disabled>Salvar</button>
+    <button class="ghost" id="bSair">Sair</button>
+  </div></header>
+  <main class="wrap">
+    <div class="demo" id="demo" hidden><b>Modo demonstração.</b> O Supabase ainda não foi configurado em <code>config.js</code>. Tudo o que você salvar fica só neste navegador. Dá para testar à vontade.</div>
+
+    <h2>Unidades e vendedores</h2>
+    <input class="find" id="busca" type="search" placeholder="Buscar vendedor, número ou unidade…" aria-label="Buscar">
+    <div id="lista"></div>
+    <div class="bar"><button class="ok" data-a="addPagina">+ Nova unidade / botão</button></div>
+
+    <h2>Textos gerais</h2>
+    <div class="card"><div class="body" style="border:0">
+      <div class="grid">
+        <div><label for="g-titulo">Título do site</label><input id="g-titulo" data-k="titulo"></div>
+        <div><label for="g-msg">Mensagem automática do WhatsApp</label><input id="g-msg" data-k="msg"></div>
+        <div class="full"><label for="g-rodape">Texto do rodapé</label><textarea id="g-rodape" data-k="rodape"></textarea></div>
+      </div>
+    </div></div>
+  </main>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="config.js"></script>
+<script src="dados-padrao.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const clone=o=>JSON.parse(JSON.stringify(o));
+const digits=n=>String(n||'').replace(/\D/g,'');
+const slug=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'pagina';
+
+const S=window.ECELL_SUPABASE||{};
+const DEMO=!(S.url&&S.anonKey);
+const sb=!DEMO&&window.supabase?window.supabase.createClient(S.url,S.anonKey):null;
+
+let D=null, salvo='', abertos=new Set();
+
+/* ---------- validação de número ---------- */
+function checaNumero(n){
+  const d=digits(n);
+  if(!d) return 'Informe o número';
+  if(!d.startsWith('55')) return 'Comece com 55 (Brasil) + DDD. Ex.: 5565999990000';
+  if(d.length<12||d.length>13) return 'Número com '+d.length+' dígitos. O certo é 55 + DDD + número (12 ou 13 dígitos)';
+  return '';
+}
+const formata=n=>{const d=digits(n);if(d.length<12)return d;const ddd=d.slice(2,4),r=d.slice(4);return `+55 (${ddd}) ${r.length===9?r.slice(0,5)+'-'+r.slice(5):r.slice(0,4)+'-'+r.slice(4)}`;};
+
+/* ---------- estado ---------- */
+function sujo(){return JSON.stringify(D)!==salvo}
+function atualizaStatus(){
+  const d=sujo(), erros=document.querySelectorAll('#lista input.bad').length;
+  $('status').textContent=erros?`${erros} número(s) com problema`:d?'Alterações não salvas':'Tudo salvo';
+  $('status').className='status'+(d||erros?' dirty':'');
+  $('bSalvar').disabled=!d||erros>0; $('bDesfazer').disabled=!d;
+}
+function toast(t,err){const e=$('toast');e.textContent=t;e.className='toast on'+(err?' err':'');clearTimeout(e._t);e._t=setTimeout(()=>e.className='toast',2600)}
+
+/* ---------- desenho ---------- */
+function campo(path,lab,val,extra=''){return `<div><label>${lab}</label><input data-p="${path}" value="${esc(val)}" ${extra}></div>`}
+function render(){
+  const q=$('busca').value.trim().toLowerCase();
+  $('lista').innerHTML=D.paginas.map((p,i)=>{
+    const contatos=p.contatos||[], links=p.links||[];
+    const hit=!q||[p.nome,...contatos.flatMap(c=>[c.nome,c.numero,c.obs]),...links.map(l=>l.nome)].some(v=>String(v||'').toLowerCase().includes(q)||digits(v).includes(digits(q)||'§'));
+    if(!hit) return '';
+    const open=abertos.has(i)||q?'open':'';
+    return `<details class="card" data-i="${i}" ${open}>
+      <summary><span>${esc(p.emoji)}</span><span class="nm">${esc(p.nome||'(sem nome)')}</span><span class="ct">${contatos.length} contato(s)${links.length?` · ${links.length} link(s)`:''}</span></summary>
+      <div class="body">
+        <div class="grid g3">
+          ${campo(`paginas.${i}.emoji`,'Emoji',p.emoji,'maxlength="4"')}
+          ${campo(`paginas.${i}.nome`,'Nome do botão',p.nome)}
+        </div>
+        <div class="grid">
+          ${campo(`paginas.${i}.mapaInicio`,'Link do mapa (pino vermelho na tela inicial)',p.mapaInicio,'placeholder="https://maps.app.goo.gl/…"')}
+          ${campo(`paginas.${i}.mapa`,'Link “Localização da Loja” (dentro da unidade)',p.mapa,'placeholder="https://maps.app.goo.gl/…"')}
+        </div>
+
+        <div class="sub">Contatos de WhatsApp</div>
+        ${contatos.length?contatos.map((c,j)=>{const e=checaNumero(c.numero);return `<div class="crow">
+          <div class="c-nome"><label>Nome</label><input data-p="paginas.${i}.contatos.${j}.nome" value="${esc(c.nome)}" placeholder="Vendedora Maria"></div>
+          <div><label>Número (com 55 + DDD)</label><input data-p="paginas.${i}.contatos.${j}.numero" data-num value="${esc(c.numero)}" inputmode="tel" placeholder="5565999990000" class="${e?'bad':''}"><div class="hint ${e?'err':''}" data-h>${esc(e||formata(c.numero))}</div></div>
+          <div><label>Observação</label><input data-p="paginas.${i}.contatos.${j}.obs" value="${esc(c.obs)}" placeholder="Atacado e Varejo"></div>
+          <div class="acts">
+            <a class="ghost ico" style="display:inline-grid;place-items:center;width:44px;height:44px;border:1px solid #333;border-radius:8px;text-decoration:none" href="https://wa.me/${digits(c.numero)}" target="_blank" rel="noopener" title="Testar no WhatsApp" aria-label="Testar ${esc(c.nome)} no WhatsApp">💬</a>
+            <button class="ghost ico" data-a="subir" data-l="contatos" data-j="${j}" title="Subir" aria-label="Subir">↑</button>
+            <button class="ghost ico" data-a="descer" data-l="contatos" data-j="${j}" title="Descer" aria-label="Descer">↓</button>
+            <button class="del ico" data-a="apagar" data-l="contatos" data-j="${j}" title="Apagar" aria-label="Apagar ${esc(c.nome)}">✕</button>
+          </div></div>`}).join(''):'<div class="empty">Nenhum contato nesta unidade.</div>'}
+        <div class="bar"><button class="ok" data-a="addContato">+ Adicionar vendedor / número</button></div>
+
+        ${links.length?`<div class="sub">Outros links (Instagram, App…)</div>`+links.map((l,j)=>`<div class="crow lrow">
+          ${campo(`paginas.${i}.links.${j}.nome`,'Texto do botão',l.nome)}
+          ${campo(`paginas.${i}.links.${j}.url`,'Link',l.url,'placeholder="https://…"')}
+          <div class="acts">
+            <button class="ghost ico" data-a="subir" data-l="links" data-j="${j}" aria-label="Subir">↑</button>
+            <button class="ghost ico" data-a="descer" data-l="links" data-j="${j}" aria-label="Descer">↓</button>
+            <button class="del ico" data-a="apagar" data-l="links" data-j="${j}" aria-label="Apagar link">✕</button>
+          </div></div>`).join(''):''}
+
+        <div class="bar">
+          <button class="ghost" data-a="addLink">+ Adicionar link</button>
+          <button class="ghost" data-a="paginaSubir">↑ Subir unidade</button>
+          <button class="ghost" data-a="paginaDescer">↓ Descer unidade</button>
+          <button class="del" data-a="paginaApagar">Apagar unidade</button>
+        </div>
+      </div></details>`}).join('')||'<div class="empty">Nada encontrado.</div>';
+  for(const k of ['titulo','msg','rodape']) $('g-'+k).value=D[k]||'';
+  atualizaStatus();
+}
+
+/* ---------- edição ---------- */
+function setPath(path,val){const ks=path.split('.');let o=D;for(let i=0;i<ks.length-1;i++)o=o[ks[i]];o[ks.at(-1)]=val;}
+document.addEventListener('input',e=>{
+  const t=e.target;
+  if(t.dataset.k){D[t.dataset.k]=t.value;return atualizaStatus();}
+  if(!t.dataset.p) return;
+  setPath(t.dataset.p,t.value);
+  if(t.hasAttribute('data-num')){const er=checaNumero(t.value);t.classList.toggle('bad',!!er);const h=t.parentElement.querySelector('[data-h]');h.textContent=er||formata(t.value);h.classList.toggle('err',!!er);}
+  if(/\.(nome|emoji)$/.test(t.dataset.p)&&/^paginas\.\d+\.(nome|emoji)$/.test(t.dataset.p)){const c=t.closest('.card');c.querySelector('summary .nm').textContent=D.paginas[c.dataset.i].nome||'(sem nome)';}
+  atualizaStatus();
+});
+document.addEventListener('toggle',e=>{const c=e.target;if(c.classList&&c.classList.contains('card')){const i=+c.dataset.i;c.open?abertos.add(i):abertos.delete(i);}},true);
+$('busca').addEventListener('input',render);
+
+const troca=(a,x,y)=>{if(y<0||y>=a.length)return;[a[x],a[y]]=[a[y],a[x]];};
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-a]'); if(!b) return;
+  const a=b.dataset.a, card=b.closest('.card'), i=card?+card.dataset.i:-1, p=D.paginas[i], j=+b.dataset.j, l=b.dataset.l;
+  if(a==='addPagina'){const n={id:'',emoji:'🏪',nome:'Nova unidade',mapaInicio:'',mapa:'',contatos:[{nome:'',numero:'55',obs:''}],links:[]};D.paginas.push(n);abertos.add(D.paginas.length-1);}
+  else if(a==='addContato'){p.contatos=p.contatos||[];p.contatos.push({nome:'',numero:'55',obs:''});abertos.add(i);render();const ins=document.querySelectorAll(`.card[data-i="${i}"] .c-nome input`);ins[ins.length-1]?.focus();return;}
+  else if(a==='addLink'){p.links=p.links||[];p.links.push({nome:'',url:'https://'});abertos.add(i);}
+  else if(a==='subir') troca(p[l],j,j-1);
+  else if(a==='descer') troca(p[l],j,j+1);
+  else if(a==='apagar'){const it=p[l][j];if(!confirmar(b,`Apagar ${it.nome||'este item'}?`))return;p[l].splice(j,1);}
+  else if(a==='paginaSubir'||a==='paginaDescer'){const k=a==='paginaSubir'?i-1:i+1;if(k<0||k>=D.paginas.length)return;troca(D.paginas,i,k);abertos.delete(i);abertos.add(k);}
+  else if(a==='paginaApagar'){if(!confirmar(b,`Apagar a unidade “${p.nome}” e todos os contatos dela?`))return;D.paginas.splice(i,1);abertos.clear();}
+  else return;
+  render();
+});
+/* confirmação em dois cliques (o painel pode rodar onde confirm() é bloqueado) */
+function confirmar(btn,txt){
+  if(btn.dataset.conf==='1') return true;
+  btn.dataset.conf='1';const old=btn.innerHTML;btn.textContent='Confirmar?';btn.title=txt;toast(txt+' Clique de novo para confirmar.',true);
+  setTimeout(()=>{if(btn.isConnected){btn.dataset.conf='';btn.innerHTML=old;}},3500);
+  return false;
+}
+
+/* ---------- salvar / carregar ---------- */
+function prepara(){
+  const usados=new Set();
+  D.paginas.forEach(p=>{
+    let base=p.id||slug(p.nome),id=base,k=2;while(usados.has(id))id=base+'-'+k++;p.id=id;usados.add(id);
+    (p.contatos||[]).forEach(c=>c.numero=digits(c.numero));
+  });
+}
+async function salvar(){
+  if(document.querySelectorAll('#lista input.bad').length) return toast('Corrija os números em vermelho antes de salvar',true);
+  prepara();
+  $('bSalvar').disabled=true;$('status').textContent='Salvando…';
+  try{
+    if(DEMO){localStorage.setItem('ecell_demo',JSON.stringify(D));}
+    else{const {error}=await sb.from('site').upsert({id:1,dados:D,atualizado_em:new Date().toISOString()});if(error)throw error;}
+    salvo=JSON.stringify(D);render();toast('Salvo! O site já mostra as mudanças.');
+  }catch(err){atualizaStatus();toast('Não salvou: '+(err.message||err),true);}
+}
+$('bSalvar').onclick=salvar;
+$('bDesfazer').onclick=()=>{D=JSON.parse(salvo);render();toast('Alterações descartadas');};
+addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key==='s'){e.preventDefault();if(!$('bSalvar').disabled)salvar();}});
+addEventListener('beforeunload',e=>{if(D&&sujo()){e.preventDefault();e.returnValue='';}});
+
+async function carregar(){
+  let dados=null;
+  try{
+    if(DEMO){const s=localStorage.getItem('ecell_demo');if(s)dados=JSON.parse(s);}
+    else{const {data,error}=await sb.from('site').select('dados').eq('id',1).maybeSingle();if(error)throw error;dados=data&&data.dados;}
+  }catch(err){toast('Erro ao carregar: '+(err.message||err),true);}
+  D=dados&&dados.paginas?dados:clone(window.ECELL_PADRAO);
+  D.paginas.forEach(p=>{p.contatos=p.contatos||[];p.links=p.links||[];});
+  salvo=(dados||DEMO)?JSON.stringify(D):'';   // sem dados no banco: botão Salvar já fica ativo para publicar os iniciais
+  $('vLogin').hidden=true;$('vPainel').hidden=false;$('demo').hidden=!DEMO;
+  render();
+  if(!dados&&!DEMO) toast('Banco vazio: clique em Salvar para enviar os dados atuais do site.');
+}
+
+/* ---------- login ---------- */
+$('fLogin').addEventListener('submit',async e=>{
+  e.preventDefault();$('loginMsg').textContent='';$('bEntrar').disabled=true;
+  const {error}=await sb.auth.signInWithPassword({email:$('em').value.trim(),password:$('pw').value});
+  $('bEntrar').disabled=false;
+  if(error){$('loginMsg').textContent=/invalid/i.test(error.message)?'E-mail ou senha incorretos.':error.message;return;}
+  carregar();
+});
+$('bSair').onclick=async()=>{if(sb)await sb.auth.signOut();location.reload();};
+
+(async()=>{
+  if(DEMO){$('bSair').hidden=true;return carregar();}
+  if(!sb){document.body.innerHTML='<p style="padding:24px">Não foi possível carregar o Supabase. Verifique a internet.</p>';return;}
+  const {data}=await sb.auth.getSession();
+  if(data.session) carregar(); else {$('vLogin').hidden=false;$('em').focus();}
+})();
+}
+</script>
+</body>
+</html>
