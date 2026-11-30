@@ -21,3 +21,8 @@ create policy "site_admin_insere" on public.site
 drop policy if exists "site_admin_altera" on public.site;
 create policy "site_admin_altera" on public.site
   for update to authenticated using (id = 1) with check (id = 1);
+
+-- Permissões de acesso pela API (necessário quando o "Grant API access" automático está desligado)
+grant usage on schema public to anon, authenticated;
+grant select on public.site to anon, authenticated;
+grant insert, update on public.site to authenticated;
